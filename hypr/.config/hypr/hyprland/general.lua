@@ -129,6 +129,10 @@ hl.config({
 	xwayland = {
 		force_zero_scaling = true,
 	},
+
+	ecosystem = {
+		no_donation_nag = true,
+	},
 })
 
 -- Touchpad gestures (laptops)
