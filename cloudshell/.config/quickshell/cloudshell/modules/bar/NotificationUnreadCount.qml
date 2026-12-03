@@ -31,7 +31,7 @@ MaterialSymbol {
             visible: root.showUnreadCount
             anchors.centerIn: parent
             font.pixelSize: Appearance.font.pixelSize.smallest
-            color: Appearance.colors.colLayer0
+            color: Appearance.colors.colLayer0Base
             text: Notifications.unread
         }
     }
