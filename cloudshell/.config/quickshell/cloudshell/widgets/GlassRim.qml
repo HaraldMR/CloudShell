@@ -16,6 +16,15 @@ Item {
     // Light glass on light themes needs a darker rim to stay visible
     readonly property color edge: Appearance.m3colors.darkmode ? "#ffffff" : "#000000"
 
+    // Barely visible floor (4/255) so every pixel of the surface has some alpha. Hyprland's closing
+    // animation blurs a snapshot of the layer only where alpha > 0.01, ignoring the requested blur
+    // region; without this, the clear middle of the surface loses its blur while fading out.
+    Rectangle {
+        anchors.fill: parent
+        radius: root.radius
+        color: Qt.rgba(root.edge.r, root.edge.g, root.edge.b, 4 / 255)
+    }
+
     // Sheen: light falling from the top
     Rectangle {
         anchors.fill: parent
