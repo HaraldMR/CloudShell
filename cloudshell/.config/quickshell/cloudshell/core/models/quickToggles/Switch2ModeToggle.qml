@@ -14,7 +14,7 @@ QuickToggleModel {
     statusText: toggleProc.running ? qsTr("Switching...") : (toggled ? qsTr("On") : qsTr("Off"))
     toggled: false
     available: Deps.fileExists(Config.options.integrations.switch2.command)
-    icon: "stadia_controller"
+    icon: "headphones"
 
     mainAction: () => {
         if (toggleProc.running)

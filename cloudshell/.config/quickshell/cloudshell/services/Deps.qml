@@ -84,7 +84,7 @@ Singleton {
     }
 
     function refresh() {
-        const fileList = [Config.options.integrations.switch2.command, Config.options.integrations.hue.envFile].map(p => root.expand(p));
+        const fileList = [Config.options.integrations.switch2.command, Config.options.integrations.switch2Pad.command, Config.options.integrations.hue.envFile].map(p => root.expand(p));
         root.fileChecks = fileList;
         detectProc.command = ["bash", "-c", `for b in ${root.binaries.join(" ")}; do command -v "$b" >/dev/null 2>&1 && echo "bin:$b"; done; for f in "$@"; do [ -e "$f" ] && echo "file:$f"; done; true`, "deps"].concat(fileList);
         detectProc.running = true;

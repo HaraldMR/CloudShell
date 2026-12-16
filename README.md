@@ -13,14 +13,14 @@ The Quickshell config is modified and stripped down modules from https://github.
 | `hypr` | `~/.config/hypr`: `hyprland.lua` loads one file per area from `hyprland/` (variables, env, execs, general, animations, rules, keybinds). Generated files stay local: `colors.lua` (matugen, default in `hypr-defaults/`) and `hyprmoncfg-monitors.lua` (monitors + workspace placement) |
 | | `~/.config/hypr/local.lua`: this device's overrides (app variables, autostart, input devices, extra binds). Not in the repo; `install.sh` creates it from `local.example.lua` |
 | `kitty`, `fish` | terminal + shell config |
-| `scripts` | `~/.local/bin`: `switch2-mode` |
+| `scripts` | `~/.local/bin`: `switch2-mode`, `switch2-pad` (Switch 2 Pro Controller over Bluetooth via [switch2-controllers-linux](https://github.com/trevlars/switch2-controllers-linux) in `~/Tools/nso-gc-bazzite`) |
 | `packages/` | package lists (`arch-repo.txt`, `aur.txt`, `debian.txt`, `flatpak.txt`) |
 
 ## New machine
 
 ```sh
 git clone <this repo> ~/.config/dotfiles
-~/.config/dotfiles/install.sh           # packages, links, skwd-wall setup
+~/.config/dotfiles/install.sh           # packages, links, skwd-wall setup, hyprlock keyring unlock
 ```
 
 `./install.sh --links` only (re)creates the symlinks.

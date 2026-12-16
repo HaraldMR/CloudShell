@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Set up these dotfiles on a machine.
-#   ./install.sh            packages + links + skwd-wall setup + defaults
+#   ./install.sh            packages + links + skwd-wall setup + defaults + hyprlock keyring unlock
 #   ./install.sh --links    only create the symlinks (stow)
 #   ./install.sh --adopt    like --links, but take over existing files (their content replaces the repo's!)
 # Works on Arch/CachyOS (pacman + paru/yay) and Debian/Ubuntu (apt, best effort).
@@ -67,6 +67,16 @@ setup_skwd() {
     echo ":: skwd-wall uses matugen with ~/.config/cloudshell/matugen/config.toml; its daemon starts at login"
 }
 
+setup_keyring_unlock() {
+    # hyprlock only checks the password with PAM; this lets PAM also unlock the
+    # GNOME keyring, which stays locked after SDDM autologin
+    local pam=/etc/pam.d/hyprlock
+    [[ -f "$pam" ]] || return 0
+    grep -q pam_gnome_keyring.so "$pam" && return 0
+    echo 'auth        optional    pam_gnome_keyring.so' | sudo tee -a "$pam" >/dev/null
+    echo ":: hyprlock now unlocks the GNOME keyring ($pam)"
+}
+
 case "$mode" in
 --links) link ;;
 --adopt) link --adopt ;;
@@ -74,6 +84,7 @@ all)
     install_packages
     link
     setup_skwd
+    setup_keyring_unlock
     ~/.config/quickshell/cloudshell/scripts/migrate-from-ii.sh || true
     echo
     echo ":: Done. Log out and back in to start Hyprland with cloudshell."

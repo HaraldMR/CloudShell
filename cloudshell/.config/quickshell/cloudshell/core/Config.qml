@@ -222,7 +222,7 @@ Singleton {
                 }
                 property int columns: 4
                 // Each toggle: { type: string, size: 1 | 2 }. Types: network, bluetooth, audio, mic,
-                // notifications, idleInhibitor, powerProfile, monitorLineIn, switch2Mode, hueLight
+                // notifications, idleInhibitor, powerProfile, monitorLineIn, switch2Mode, switch2Pad, hueLight
                 property list<var> toggles: [
                     { "size": 2, "type": "network" },
                     { "size": 2, "type": "bluetooth" },
@@ -232,6 +232,7 @@ Singleton {
                     { "size": 1, "type": "idleInhibitor" },
                     { "size": 2, "type": "hueLight" },
                     { "size": 1, "type": "switch2Mode" },
+                    { "size": 1, "type": "switch2Pad" },
                     { "size": 1, "type": "powerProfile" }
                 ]
             }
@@ -251,6 +252,9 @@ Singleton {
                 }
                 property JsonObject switch2: JsonObject {
                     property string command: "~/.local/bin/switch2-mode"
+                }
+                property JsonObject switch2Pad: JsonObject {
+                    property string command: "~/.local/bin/switch2-pad"
                 }
                 property JsonObject hue: JsonObject {
                     property string envFile: "~/.config/hue/bridge.env"

@@ -40,6 +40,7 @@ AbstractQuickPanel {
         "powerProfile": () => Deps.has("powerprofilesctl"),
         "monitorLineIn": () => Deps.has("pactl"),
         "switch2Mode": () => Deps.fileExists(Config.options.integrations.switch2.command),
+        "switch2Pad": () => Deps.fileExists(Config.options.integrations.switch2Pad.command),
         "hueLight": () => Deps.fileExists(Config.options.integrations.hue.envFile) && Deps.has("curl") && Deps.has("jq"),
     })
     readonly property list<string> availableToggleTypes: Deps.ready ? Object.keys(toggleRequirements).filter(type => toggleRequirements[type]()) : []

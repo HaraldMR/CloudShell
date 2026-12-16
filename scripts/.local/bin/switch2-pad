@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# switch2-pad: connect the Nintendo Switch 2 Pro Controller over Bluetooth.
+#   switch2-pad on      start the controller bridge (press any button on a paired controller)
+#   switch2-pad off     stop the controller bridge
+#   switch2-pad status  show current state
+#   switch2-pad pair    pair a controller (hold Sync until the LEDs sweep)
+# Uses the BLE bridge from https://github.com/trevlars/switch2-controllers-linux,
+# cloned to ~/Tools/nso-gc-bazzite with its venv in .venv312 and nso-gc.service installed.
+set -euo pipefail
+
+BRIDGE_DIR="$HOME/Tools/nso-gc-bazzite"
+SERVICE="nso-gc.service"
+
+is_on() { systemctl --user is-active -q "$SERVICE"; }
+
+case "${1:-status}" in
+on)
+    systemctl --user start "$SERVICE"
+    echo "Switch 2 Pro Controller bridge ON. Press any button on the controller to connect."
+    ;;
+off)
+    systemctl --user stop "$SERVICE"
+    echo "Switch 2 Pro Controller bridge OFF."
+    ;;
+status)
+    if is_on; then echo "Switch 2 Pro Controller: ON"; else echo "Switch 2 Pro Controller: OFF"; fi
+    ;;
+pair)
+    was_on=false
+    if is_on; then was_on=true; systemctl --user stop "$SERVICE"; fi
+    echo "Hold Sync on the controller until the player LEDs sweep..."
+    status=0
+    (cd "$BRIDGE_DIR" && .venv312/bin/python -m ngc pair) || status=$?
+    systemctl --user start "$SERVICE"
+    $was_on || echo "Bridge started. It stays on until: switch2-pad off"
+    exit "$status"
+    ;;
+*)
+    echo "Usage: switch2-pad on|off|status|pair" >&2
+    exit 1
+    ;;
+esac
