@@ -95,7 +95,8 @@ Item { // Bar content region
         BarPill {
             id: mediaPill
             shown: Config.options.bar.pills.media
-            visible: mediaRevealer.visible
+            // Not mediaRevealer.visible: that reads false while this pill is hidden, so it could never show again
+            visible: mediaRevealer.reveal || mediaRevealer.implicitWidth > 0
             Layout.alignment: Qt.AlignVCenter
 
             Revealer {

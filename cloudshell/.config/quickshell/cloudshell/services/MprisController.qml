@@ -56,17 +56,11 @@ Singleton {
 			}
 
 			Component.onDestruction: {
-				if (root.trackedPlayer == null || !root.trackedPlayer.isPlaying) {
-					for (const player of Mpris.players.values) {
-						if (player.playbackState.isPlaying) {
-							root.trackedPlayer = player;
-							break;
-						}
-					}
-
-					if (trackedPlayer == null && Mpris.players.values.length != 0) {
-						trackedPlayer = Mpris.players.values[0];
-					}
+				if (root.trackedPlayer == null || root.trackedPlayer === modelData || !root.trackedPlayer.isPlaying) {
+					// The closing player may still be in the list, so skip it
+					const remaining = Mpris.players.values.filter(player => player !== modelData);
+					const keep = root.trackedPlayer !== modelData ? root.trackedPlayer : null;
+					root.trackedPlayer = remaining.find(player => player.isPlaying) ?? keep ?? remaining[0] ?? null;
 				}
 			}
 
