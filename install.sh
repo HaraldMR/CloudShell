@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Set up these dotfiles on a machine.
-#   ./install.sh            packages + links + skwd-wall setup + defaults + hyprlock keyring unlock
+#   ./install.sh            packages + links + skwd-wall setup + defaults + hyprlock keyring unlock + udev rules
 #   ./install.sh --links    only create the symlinks (stow)
 #   ./install.sh --adopt    like --links, but take over existing files (their content replaces the repo's!)
 # Works on Arch/CachyOS (pacman + paru/yay) and Debian/Ubuntu (apt, best effort).
@@ -77,6 +77,18 @@ setup_keyring_unlock() {
     echo ":: hyprlock now unlocks the GNOME keyring ($pam)"
 }
 
+setup_udev() {
+    # Device access for scripts in ~/.local/bin (mouse-battery reads the mouse over hidraw)
+    local rule dest
+    for rule in udev/*.rules; do
+        dest=/etc/udev/rules.d/$(basename "$rule")
+        cmp -s "$rule" "$dest" && continue
+        sudo install -m 644 "$rule" "$dest"
+        echo ":: installed $dest"
+    done
+    sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
+}
+
 case "$mode" in
 --links) link ;;
 --adopt) link --adopt ;;
@@ -85,6 +97,7 @@ all)
     link
     setup_skwd
     setup_keyring_unlock
+    setup_udev
     ~/.config/quickshell/cloudshell/scripts/migrate-from-ii.sh || true
     echo
     echo ":: Done. Log out and back in to start Hyprland with cloudshell."

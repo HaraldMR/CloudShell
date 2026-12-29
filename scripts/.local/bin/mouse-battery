@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""mouse-battery: battery level of a Scyrox (Compx chip, USB vendor 3554) mouse.
+  mouse-battery           human-readable status
+  mouse-battery --json    one JSON object, used by cloudshell's bar icon and low-battery notification
+
+Asks the mouse over hidraw the same way Scyrox's S-Center does: an "online" query (command 3), then a
+"battery" query (command 4). Both only read; no settings change. Works over the cable and the 2.4 GHz
+dongle. Needs read/write access to /dev/hidraw* (udev/70-scyrox-mouse.rules in the dotfiles repo).
+Protocol from https://github.com/mikezom/scyrox-v6-battery-plasmoid
+
+Exit codes: 0 reading (or mouse asleep), 2 no mouse found, 3 permission denied, 4 protocol error
+"""
+
+import json
+import os
+import select
+import sys
+import time
+from pathlib import Path
+
+VENDOR_ID = 0x3554
+REPORT_ID = 8
+REPORT_LENGTH = 17
+CHECKSUM = 0x55
+ONLINE, BATTERY = 3, 4
+TIMEOUT = 1.0
+
+
+def uevent(hidraw: Path) -> dict[str, str]:
+    lines = (hidraw / "device" / "uevent").read_text().splitlines()
+    return dict(line.split("=", 1) for line in lines if "=" in line)
+
+
+def find_interfaces() -> list[dict]:
+    """hidraw nodes of Scyrox mice that have the vendor report (report id 8, 16 bytes)."""
+    found = []
+    for hidraw in sorted(Path("/sys/class/hidraw").glob("hidraw*")):
+        props = uevent(hidraw)
+        _, vendor, product = props.get("HID_ID", "0:0:0").split(":")
+        if int(vendor, 16) != VENDOR_ID:
+            continue
+        descriptor = (hidraw / "device" / "report_descriptor").read_bytes()
+        if bytes((0x85, REPORT_ID)) not in descriptor or bytes((0x95, 0x10)) not in descriptor:
+            continue
+        name = props.get("HID_NAME", "")
+        wireless = any(word in name.lower() for word in ("dongle", "receiver"))
+        found.append({"path": f"/dev/{hidraw.name}", "name": name, "wireless": wireless})
+    # The cable answers even while the dongle is plugged in, so ask it first
+    return sorted(found, key=lambda i: i["wireless"])
+
+
+def report(command: int) -> bytes:
+    payload = bytearray(REPORT_LENGTH - 1)
+    payload[0] = command
+    payload[-1] = (CHECKSUM - command - REPORT_ID) & 0xFF
+    return bytes((REPORT_ID,)) + payload
+
+
+def transact(fd: int, command: int) -> bytes | None:
+    os.write(fd, report(command))
+    deadline = time.monotonic() + TIMEOUT
+    while (left := deadline - time.monotonic()) > 0:
+        if not select.select((fd,), (), (), left)[0]:
+            break
+        response = os.read(fd, 64)
+        if len(response) == REPORT_LENGTH and response[0] == REPORT_ID and response[1] == command:
+            if response[2] != 0 or sum(response) & 0xFF != CHECKSUM:
+                raise ValueError(f"bad response to command {command}: {response.hex(' ')}")
+            return response
+    return None
+
+
+def query(interface: dict) -> dict | None:
+    """Battery reading through one interface, or None when the mouse isn't reachable through it."""
+    fd = os.open(interface["path"], os.O_RDWR | os.O_NONBLOCK)
+    try:
+        online = transact(fd, ONLINE)
+        if online is None or online[6] != 1:
+            return None
+        battery = transact(fd, BATTERY)
+    finally:
+        os.close(fd)
+    if battery is None or not 0 <= battery[6] <= 100:
+        return None
+    return {
+        "level": battery[6],
+        "charging": battery[7] == 1,
+        "voltage_mv": (battery[8] << 8) | battery[9],
+        "mode": "wireless" if interface["wireless"] else "wired",
+    }
+
+
+def model_name(interfaces: list[dict]) -> str:
+    # HID names repeat the vendor ("Scyrox Scyrox V8S"); prefer the cable's name over the dongle's
+    words = interfaces[0]["name"].split()
+    if len(words) > 1 and words[0] == words[1]:
+        words = words[1:]
+    return " ".join(words) or "Mouse"
+
+
+def status() -> dict:
+    interfaces = find_interfaces()
+    if not interfaces:
+        return {"found": False, "connected": False}
+    result = {"found": True, "connected": False, "name": model_name(interfaces)}
+    for interface in interfaces:
+        reading = query(interface)
+        if reading:
+            return result | {"connected": True} | reading
+    return result
+
+
+def main() -> int:
+    as_json = "--json" in sys.argv[1:]
+    try:
+        result, code = status(), 0
+        if not result["found"]:
+            code = 2
+    except PermissionError as error:
+        result, code = {"found": True, "connected": False, "error": f"permission denied: {error.filename}"}, 3
+    except (OSError, ValueError) as error:
+        result, code = {"found": True, "connected": False, "error": str(error)}, 4
+
+    if as_json:
+        print(json.dumps(result))
+    elif "error" in result:
+        print(f"Error: {result['error']}", file=sys.stderr)
+    elif not result["found"]:
+        print("No Scyrox mouse found", file=sys.stderr)
+    elif not result["connected"]:
+        print(f"{result['name']}: not responding (asleep or switched off)")
+    else:
+        charging = ", charging" if result["charging"] else ""
+        print(f"{result['name']}: {result['level']}%{charging} ({result['mode']}, {result['voltage_mv']} mV)")
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

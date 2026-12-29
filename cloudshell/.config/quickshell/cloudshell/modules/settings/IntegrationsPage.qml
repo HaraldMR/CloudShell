@@ -79,6 +79,71 @@ ContentPage {
     }
 
     ContentSection {
+        icon: "mouse"
+        title: qsTr("Mouse battery")
+
+        ConfigSwitch {
+            buttonIcon: "toolbar"
+            text: qsTr("Show in the bar")
+            checked: Config.options.integrations.mouseBattery.showInBar
+            onCheckedChanged: Config.options.integrations.mouseBattery.showInBar = checked
+        }
+        ConfigSwitch {
+            buttonIcon: "notifications"
+            text: qsTr("Notify when the battery is low")
+            checked: Config.options.integrations.mouseBattery.notify
+            onCheckedChanged: Config.options.integrations.mouseBattery.notify = checked
+        }
+        ConfigRow {
+            uniform: true
+            enabled: Config.options.integrations.mouseBattery.notify
+            ConfigSpinBox {
+                icon: "battery_android_alert"
+                text: qsTr("Low (%)")
+                value: Config.options.integrations.mouseBattery.low
+                from: 0
+                to: 100
+                stepSize: 5
+                onValueChanged: Config.options.integrations.mouseBattery.low = value
+            }
+            ConfigSpinBox {
+                icon: "battery_android_0"
+                text: qsTr("Critical (%)")
+                value: Config.options.integrations.mouseBattery.critical
+                from: 0
+                to: 100
+                stepSize: 1
+                onValueChanged: Config.options.integrations.mouseBattery.critical = value
+            }
+        }
+        ConfigSpinBox {
+            icon: "update"
+            text: qsTr("Check every (seconds)")
+            value: Config.options.integrations.mouseBattery.interval
+            from: 10
+            to: 3600
+            stepSize: 10
+            onValueChanged: Config.options.integrations.mouseBattery.interval = value
+        }
+        ContentSubsection {
+            title: qsTr("Script (prints the battery as JSON with --json)")
+            MaterialTextField {
+                Layout.fillWidth: true
+                text: Config.options.integrations.mouseBattery.command
+                onEditingFinished: {
+                    Config.options.integrations.mouseBattery.command = text;
+                    Deps.refresh();
+                }
+            }
+        }
+        StatusLine {
+            ok: Deps.fileExists(Config.options.integrations.mouseBattery.command) && MouseBattery.found && !MouseBattery.error
+            okText: MouseBattery.hasReading ? qsTr("%1: %2%").arg(MouseBattery.name).arg(MouseBattery.level) : qsTr("%1 found, waiting for it to wake up").arg(MouseBattery.name)
+            missingText: !Deps.fileExists(Config.options.integrations.mouseBattery.command) ? qsTr("Script not found") : MouseBattery.error ? MouseBattery.error : qsTr("No supported mouse found")
+        }
+    }
+
+    ContentSection {
         icon: "apps"
         title: qsTr("Apps")
 

@@ -259,6 +259,15 @@ Singleton {
                 property JsonObject hue: JsonObject {
                     property string envFile: "~/.config/hue/bridge.env"
                 }
+                // Wireless mouse battery (Scyrox), read by ~/.local/bin/mouse-battery
+                property JsonObject mouseBattery: JsonObject {
+                    property string command: "~/.local/bin/mouse-battery"
+                    property bool showInBar: true
+                    property bool notify: true
+                    property int low: 20
+                    property int critical: 5
+                    property int interval: 60 // seconds between checks
+                }
             }
 
             property JsonObject interactions: JsonObject {

@@ -173,7 +173,7 @@ Item { // Bar content region
             Layout.alignment: Qt.AlignVCenter
             spacing: 5
             // Match the gap on the right, which comes from the dropdown button's own padding
-            leftPadding: statusTray.visible || Battery.available ? 14 : 3
+            leftPadding: statusTray.visible || Battery.available || MouseBattery.shownInBar ? 14 : 3
 
         SysTray {
             id: statusTray
@@ -189,6 +189,13 @@ Item { // Bar content region
             Layout.leftMargin: 4
             Layout.rightMargin: 4
             visible: Battery.available
+        }
+
+        MouseBatteryIndicator {
+            Layout.alignment: Qt.AlignVCenter
+            Layout.leftMargin: 4
+            Layout.rightMargin: 4
+            visible: MouseBattery.shownInBar
         }
 
         RippleButton {
