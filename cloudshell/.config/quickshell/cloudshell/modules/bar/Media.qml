@@ -75,7 +75,7 @@ Item {
             id: mediaCircProg
             Layout.alignment: Qt.AlignVCenter
             lineWidth: Appearance.rounding.unsharpen
-            value: activePlayer?.position / activePlayer?.length
+            value: MprisController.progress(activePlayer)
             implicitSize: 20
             colPrimary: root.toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSecondaryContainer
             enableAnimation: false

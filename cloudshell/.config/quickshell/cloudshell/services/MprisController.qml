@@ -10,6 +10,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.core
+import qs.core.functions
 
 /**
  * A service that provides easy access to the active Mpris player.
@@ -105,6 +106,36 @@ Singleton {
 
 		this.trackChanged(__reverse);
 		this.__reverse = false;
+	}
+
+	// Live streams have no real length; browsers report it as INT64_MAX microseconds (~292k years)
+	readonly property real liveStreamLengthThreshold: 1e9; // seconds (~31 years)
+
+	function isLiveStream(player: MprisPlayer): bool {
+		if (!player) return false;
+		const length = player.length;
+		return length === Infinity || length >= liveStreamLengthThreshold;
+	}
+
+	function hasKnownLength(player: MprisPlayer): bool {
+		if (!player || !player.lengthSupported) return false;
+		const length = player.length;
+		return isFinite(length) && length > 0 && length < liveStreamLengthThreshold;
+	}
+
+	// Playback progress in [0, 1]. Live streams are shown as full (at the live edge)
+	function progress(player: MprisPlayer): real {
+		if (isLiveStream(player)) return 1;
+		if (!hasKnownLength(player)) return 0;
+		const value = player.position / player.length;
+		return isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+	}
+
+	function timeText(player: MprisPlayer): string {
+		const position = StringUtils.friendlyTimeForSeconds(player?.position);
+		if (isLiveStream(player)) return `${position} / ∞`;
+		if (!hasKnownLength(player)) return position;
+		return `${position} / ${StringUtils.friendlyTimeForSeconds(player.length)}`;
 	}
 
 	property bool isPlaying: this.activePlayer && this.activePlayer.isPlaying;

@@ -210,7 +210,7 @@ Singleton {
      * @returns { string }
      */
     function friendlyTimeForSeconds(seconds) {
-        if (isNaN(seconds) || seconds < 0)
+        if (!isFinite(seconds) || seconds < 0)
             return "0:00";
         seconds = Math.floor(seconds);
         const h = Math.floor(seconds / 3600);
